@@ -6,7 +6,10 @@ const { loadEvents } = require('./handlers/eventHandler');
 const logger = require('./utils/logger');
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+  ],
 });
 
 client.commands = new Collection();
@@ -69,7 +72,14 @@ async function start() {
     await connectDatabase(env.mongodbUri);
     await client.login(env.discordToken);
   } catch (error) {
-    logger.error('Startup failed', error);
+    if (error?.message?.includes('Used disallowed intents')) {
+      logger.error(
+        'Startup failed: "Server Members Intent" is disabled in the Discord Developer Portal. ' +
+        'Enable it under Bot → Privileged Gateway Intents → Server Members Intent, then restart.'
+      );
+    } else {
+      logger.error('Startup failed', error);
+    }
     await disconnectDatabase();
     process.exit(1);
   }
